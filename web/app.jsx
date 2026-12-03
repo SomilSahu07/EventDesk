@@ -253,7 +253,9 @@ function App() {
                             : !upcoming(e)
                               ? "Ended"
                               : e.booked.length === e.capacity
-                                ? "Waitlist open"
+                                ? e.waiting
+                                  ? "Full · " + e.waiting + " waiting"
+                                  : "Full · Join waitlist"
                                 : e.capacity -
                                   e.booked.length +
                                   " seats available")}{" "}
@@ -499,6 +501,7 @@ function App() {
                 <p>
                   {event.booked.length} of {event.capacity} booked ·{" "}
                   {event.status}
+                  {event.waiting > 0 && " · " + event.waiting + " waiting"}
                 </p>
                 {event.status === "Published" && upcoming(event) && (
                   <>

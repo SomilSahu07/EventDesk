@@ -64,6 +64,10 @@ async function login(email) {
   const path = "events/" + id;
   assert.equal((await api("events"))[0].venue, "Studio");
   await assert.rejects(api(path + "/reserve?seat=1", null, "POST"), /401/);
+  const layout = { ...details, venue: "Studio", numbered: false };
+  await api("staff/" + id, h, "PUT", layout);
+  assert.equal((await api("events"))[0].numbered, false);
+  await api("staff/" + id, a, "PUT", { ...layout, numbered: true });
   const race = await Promise.allSettled(
     people.map((t) => api(path + "/reserve?seat=1", t, "POST")),
   );
@@ -76,6 +80,8 @@ async function login(email) {
     (await api(path + "/reserve", next, "POST")).state,
     "Waitlisted",
   );
+  assert.equal((await api("events"))[0].waiting, 1);
+  await assert.rejects(api("staff/" + id, h, "PUT", layout), /409/);
   const [ticket] = await api("tickets", people[winner]);
   await api(path + "/ticket/" + ticket.id, people[winner], "DELETE");
   const [promoted] = await api("tickets", next);

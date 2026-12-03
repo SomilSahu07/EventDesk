@@ -75,24 +75,30 @@ export function Photo({ event }) {
     <div
       className="photo"
       style={
-        extra !== undefined
+        extra === 2
           ? {
-              backgroundImage: "url(/programmes.jpg)",
-              backgroundSize: "200% 400%",
-              backgroundPosition:
-                (extra % 2 ? "right " : "left ") +
-                (Math.floor(extra / 2) * 100) / 3 +
-                "%",
+              backgroundImage: "url(/auction.jpg)",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
             }
-          : tile >= 0 && tile < 4
+          : extra !== undefined
             ? {
-                backgroundImage: "url(/shows.jpg)",
+                backgroundImage: "url(/programmes.jpg)",
+                backgroundSize: "200% 400%",
                 backgroundPosition:
-                  (tile % 2 ? "right" : "left") +
-                  " " +
-                  (tile < 2 ? "top" : "bottom"),
+                  (extra % 2 ? "right " : "left ") +
+                  (Math.floor(extra / 2) * 100) / 3 +
+                  "%",
               }
-            : undefined
+            : tile >= 0 && tile < 4
+              ? {
+                  backgroundImage: "url(/shows.jpg)",
+                  backgroundPosition:
+                    (tile % 2 ? "right" : "left") +
+                    " " +
+                    (tile < 2 ? "top" : "bottom"),
+                }
+              : undefined
       }
     >
       <span>{event.category}</span>
@@ -245,7 +251,7 @@ export function Account({ panel, open, run, login }) {
   );
 }
 export function Editor({ event, save }) {
-  const fixed = event?.status === "Published";
+  const fixed = event?.booked.length > 0 || event?.waiting > 0;
   const local =
     event &&
     new Date(start(event) - start(event).getTimezoneOffset() * 60000)
@@ -292,6 +298,11 @@ export function Editor({ event, save }) {
           required
         />
       </label>
+      {fixed && (
+        <small>
+          Seating and capacity are locked while anyone is booked or waitlisted.
+        </small>
+      )}
       <label>
         Seating
         <select

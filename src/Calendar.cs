@@ -6,7 +6,8 @@ public static class Calendar
     static void Apply(Programme e, Details d)
     {
         if (new[] { d.Title, d.Venue, d.Category }.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 120) || d.Start <= DateTimeOffset.UtcNow || d.Capacity < 1 || d.Capacity > (d.Numbered ? 120 : 10000)) throw new Conflict("Check the text, date and capacity. Numbered events allow up to 120 seats.");
-        if (e.Status != "Draft" && (e.Capacity != d.Capacity || e.Numbered != d.Numbered)) throw new Conflict("Seating is fixed after publication.");
+        if ((e.Capacity != d.Capacity || e.Numbered != d.Numbered) && e.Tickets.Any(t => t.State != "Cancelled"))
+            throw new Conflict("Seating and capacity can change only when there are no active bookings or waitlisted participants.");
         e.Title = d.Title.Trim(); e.Venue = d.Venue.Trim(); e.Category = d.Category.Trim(); e.Start = d.Start.UtcDateTime; e.Numbered = d.Numbered; e.Capacity = d.Capacity;
     }
     static bool Manages(ClaimsPrincipal p, Programme e) => p.IsInRole(Accounts.Admin) || (p.IsInRole(Accounts.Host) && p.Id() == e.Host);
@@ -44,6 +45,7 @@ public static class Calendar
                 e.Status,
                 e.Capacity,
                 manage = admin || host && e.Host == user,
+                waiting = e.Tickets.Count(t => t.State == "Waitlisted"),
                 booked = e.Tickets.Where(t => t.State == "Confirmed").Select(t => t.Seat).ToList(),
                 mine = e.Tickets.Where(t => t.PersonId == user && t.State != "Cancelled").Select(t => t.State).FirstOrDefault()
             }).ToListAsync();
