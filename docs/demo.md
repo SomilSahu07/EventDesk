@@ -6,6 +6,17 @@ For each app set ASPNETCORE_ENVIRONMENT to Production. Allow the app's outbound 
 
 Create staging and production GitHub environments. For each, grant an Azure managed identity Website Contributor on the corresponding app and federate it with that GitHub environment on SomilSahu07/EventDesk. Configure environment variables APP_NAME, CLIENT_ID, TENANT_ID and SUBSCRIPTION_ID. From Actions manually run Build EventDesk on main and select the target. Verify the deployed domain and /health. Check App Service Log Stream for startup errors.
 
+## GitHub identity for this repository
+
+Use issuer `https://token.actions.githubusercontent.com` and audience `api://AzureADTokenExchange`. For this repository, the expected default subjects include the owner and repository IDs. Match the environment name and case exactly. Use a custom subject field in Azure if its wizard generates a name-only value. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
+
+| Environment | Expected subject |
+| --- | --- |
+| staging | `repo:SomilSahu07@364558536/EventDesk@1482705046:environment:staging` |
+| production | `repo:SomilSahu07@364558536/EventDesk@1482705046:environment:production` |
+
+Production starts with an empty catalog. Register the organiser, assign their role through Members and publish events. Production passwords require ten or more characters with mixed case, digits and a symbol. Use distinct private credentials and signing keys per environment.
+
 # Six-minute walkthrough
 
 1. Register a participant, keep the recovery code off screen and show the profile.

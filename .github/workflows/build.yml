@@ -37,8 +37,13 @@ jobs:
           done
           export ConnectionStrings__Desk="Server=127.0.0.1;Database=Trial;User ID=sa;Password=$MSSQL_SA_PASSWORD;TrustServerCertificate=True"
           export AdminPassword="Aa1!$(openssl rand -hex 20)"
+          export AdminEmail=admin@example.test
+          export SigningKey="$(openssl rand -base64 32)"
           cd artifacts/site
-          ASPNETCORE_ENVIRONMENT=Development dotnet EventDesk.dll --urls http://127.0.0.1:5096 > "$RUNNER_TEMP/desk.log" 2>&1 &
+          test -s wwwroot/index.html
+          test -s wwwroot/programmes.jpg
+          test -s wwwroot/shows.jpg
+          ASPNETCORE_ENVIRONMENT=Production dotnet EventDesk.dll --urls http://127.0.0.1:5096 > "$RUNNER_TEMP/desk.log" 2>&1 &
           trap 'kill $! || true' EXIT
           curl -fsS --retry 40 --retry-connrefused --retry-delay 2 http://127.0.0.1:5096/health
           node ../../tests/journey.cjs
@@ -51,6 +56,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.target }}
+    concurrency:
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
     permissions:
       id-token: write
       contents: read
@@ -71,4 +79,8 @@ jobs:
           package: site
       - env:
           URL: ${{ steps.publish.outputs.webapp-url }}
-        run: curl -fsS --retry 12 --retry-all-errors --retry-delay 10 "$URL/health" | jq -e '.status == "healthy"'
+        run: |
+          set -o pipefail
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 10 "$URL/health" | jq -e '.status == "healthy"'
+          curl -fsS "$URL/" | grep 'EventDesk'
+          curl -fsS "$URL/api/events" | jq -e 'type == "array"'
