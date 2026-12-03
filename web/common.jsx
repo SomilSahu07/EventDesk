@@ -1,0 +1,291 @@
+import React, { useEffect, useRef, useState } from "react";
+export const roles = ["Participant", "Event Organiser", "Super Admin"];
+export const categories = [
+  "Music",
+  "Dance",
+  "Cinema",
+  "Workshop",
+  "Conference",
+  "Training",
+  "Hackathon",
+  "Webinar",
+  "Culture",
+];
+export const start = (e) => new Date(e.start + "Z");
+export const date = (e) =>
+  start(e).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+export const seat = (n) =>
+  String.fromCharCode(65 + Math.floor((n - 1) / 8)) + (((n - 1) % 8) + 1);
+export async function request(path, method = "GET", body) {
+  const token = sessionStorage.getItem("ticket");
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (response.status === 401 && token) {
+    sessionStorage.removeItem("ticket");
+    location.reload();
+  }
+  if (!response.ok)
+    throw Error(
+      data?.error ||
+        (response.status === 401
+          ? "Check your email and password."
+          : "Request failed (" + response.status + ")."),
+    );
+  return data;
+}
+export function Brand() {
+  return (
+    <strong className="brand">
+      Event<i>Desk</i>
+    </strong>
+  );
+}
+export function Photo({ event }) {
+  const tile = categories.indexOf(event.category);
+  return (
+    <div
+      className="photo"
+      style={
+        tile >= 0 && tile < 4
+          ? {
+              backgroundImage: "url(/shows.jpg)",
+              backgroundPosition:
+                (tile % 2 ? "right" : "left") +
+                " " +
+                (tile < 2 ? "top" : "bottom"),
+            }
+          : undefined
+      }
+    >
+      <span>{event.category}</span>
+    </div>
+  );
+}
+export function Dialog({ title, close, children }) {
+  const ref = useRef();
+  useEffect(() => {
+    ref.current.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={close}>
+      <button className="close" aria-label="Close" onClick={close}>
+        ×
+      </button>
+      <Brand />
+      <h2>{title}</h2>
+      {children}
+    </dialog>
+  );
+}
+export function Account({ panel, open, run, login }) {
+  const [email, setEmail] = useState(""),
+    [visible, show] = useState(false),
+    [role, choose] = useState(roles[1]);
+  const mode = panel.mode || "login";
+  function change(next) {
+    show(false);
+    open({ ...panel, mode: next, code: null });
+  }
+  if (panel.code)
+    return (
+      <>
+        <p>Save your single-use recovery code privately.</p>
+        <code>{panel.code}</code>
+        <button onClick={() => change("login")}>Continue to sign in</button>
+      </>
+    );
+  return (
+    <>
+      {panel.event && <p>{panel.event.title}</p>}
+      {mode !== "reset" && (
+        <div className="switch">
+          {(panel.staff ? roles.slice(1) : ["login", "register"]).map((k) => (
+            <button
+              key={k}
+              aria-pressed={panel.staff ? role === k : mode === k}
+              onClick={() => {
+                if (panel.staff) choose(k);
+                change(panel.staff ? "login" : k);
+              }}
+            >
+              {k === "login"
+                ? "Sign in"
+                : k === "register"
+                  ? "Create account"
+                  : k}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        key={mode}
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const body = Object.fromEntries(new FormData(ev.currentTarget));
+          run(async () => {
+            const result = await request("account/" + mode, "POST", body);
+            if (mode !== "login") return open({ ...panel, code: result.code });
+            if (panel.staff && result.person.role !== role)
+              throw Error(
+                "This account is assigned to " + result.person.role + ".",
+              );
+            await login(result);
+          });
+        }}
+      >
+        {mode === "register" && (
+          <label>
+            Full name
+            <input name="name" autoComplete="name" required maxLength={80} />
+          </label>
+        )}
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        {mode === "reset" && (
+          <label>
+            Recovery code
+            <input name="code" required />
+          </label>
+        )}
+        <div>
+          <label htmlFor="password">
+            {mode === "login" ? "Password" : "New password"}
+          </label>
+          <div className="password">
+            <input
+              id="password"
+              name="password"
+              type={visible ? "text" : "password"}
+              required
+              autoComplete={
+                mode === "login" ? "current-password" : "new-password"
+              }
+            />
+            <button
+              type="button"
+              aria-label={visible ? "Hide password" : "Show password"}
+              onClick={() => show(!visible)}
+            >
+              {visible ? "Hide" : "◉ Show"}
+            </button>
+          </div>
+        </div>
+        {mode !== "login" && (
+          <small>
+            10+ characters including uppercase, lowercase, a number and a
+            symbol.
+          </small>
+        )}
+        <button className="primary">
+          {mode === "register"
+            ? "Create account"
+            : mode === "reset"
+              ? "Reset password"
+              : panel.staff
+                ? "Sign in as " + role
+                : "Sign in"}
+        </button>
+        {mode !== "register" && (
+          <button
+            type="button"
+            onClick={() => change(mode === "login" ? "reset" : "login")}
+          >
+            {mode === "login" ? "Forgot password?" : "Back to sign in"}
+          </button>
+        )}
+      </form>
+    </>
+  );
+}
+export function Editor({ event, save }) {
+  const fixed = event?.status === "Published";
+  const local =
+    event &&
+    new Date(start(event) - start(event).getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  return (
+    <form
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        const d = Object.fromEntries(new FormData(ev.currentTarget));
+        save({
+          ...d,
+          start: new Date(d.start).toISOString(),
+          numbered: fixed ? event.numbered : d.numbered === "yes",
+          capacity: Number(d.capacity),
+        });
+      }}
+    >
+      {["Title", "Venue"].map((k) => (
+        <label key={k}>
+          {k}
+          <input
+            required
+            name={k.toLowerCase()}
+            maxLength={120}
+            defaultValue={event?.[k.toLowerCase()]}
+          />
+        </label>
+      ))}
+      <label>
+        Category
+        <select name="category" defaultValue={event?.category}>
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Local start
+        <input
+          type="datetime-local"
+          name="start"
+          defaultValue={local}
+          required
+        />
+      </label>
+      <label>
+        Seating
+        <select
+          name="numbered"
+          disabled={fixed}
+          defaultValue={event?.numbered ? "yes" : "no"}
+        >
+          <option value="no">General admission</option>
+          <option value="yes">Numbered seats</option>
+        </select>
+      </label>
+      <label>
+        Capacity
+        <input
+          type="number"
+          name="capacity"
+          min="1"
+          required
+          readOnly={fixed}
+          defaultValue={event?.capacity || 32}
+        />
+      </label>
+      <button className="primary">
+        {event ? "Save changes" : "Save draft"}
+      </button>
+    </form>
+  );
+}

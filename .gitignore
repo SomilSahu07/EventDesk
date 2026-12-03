@@ -1,0 +1,8 @@
+bin/
+obj/
+node_modules/
+src/wwwroot/
+*.db*
+.env*
+artifacts/
+.DS_Store
