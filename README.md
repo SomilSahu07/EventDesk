@@ -13,7 +13,7 @@ dotnet test
 ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --project src --urls http://127.0.0.1:5090
 ```
 
-Development creates a SQLite database under src, four sample events, a Super Admin at somil@eventdesk.com and an Event Organiser at org@eventdesk.com. Both initially use AdminPassword. Anyone can register as a Participant. Save the single-use recovery code privately. Staff can generate one from their profile.
+Development creates a SQLite database under src, twelve sample events (nine with numbered seating), a Super Admin at somil@eventdesk.com and an Event Organiser at org@eventdesk.com. Both initially use AdminPassword. Anyone can register as a Participant. Save the single-use recovery code privately. Staff can generate one from their profile.
 
 ## Architecture
 

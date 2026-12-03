@@ -10,6 +10,7 @@ export const categories = [
   "Hackathon",
   "Webinar",
   "Culture",
+  "Sports",
 ];
 export const start = (e) => new Date(e.start + "Z");
 export const date = (e) =>
@@ -48,20 +49,50 @@ export function Brand() {
   );
 }
 export function Photo({ event }) {
+  const titles = [
+    "Campus Placement Seminar",
+    "Excel for Office Work",
+    "IPL Auction",
+    "Music Concert",
+    "College Hackathon",
+    "Presentation Skills Workshop",
+    "Career Guidance Session",
+    "Team Leadership Conference",
+  ];
+  const match = titles.findIndex(
+    (t) => t.toLowerCase() === event.title.trim().toLowerCase(),
+  );
+  const fallback = {
+    Training: 0,
+    Sports: 2,
+    Hackathon: 4,
+    Conference: 7,
+    Webinar: 5,
+  };
+  const extra = match >= 0 ? match : fallback[event.category];
   const tile = categories.indexOf(event.category);
   return (
     <div
       className="photo"
       style={
-        tile >= 0 && tile < 4
+        extra !== undefined
           ? {
-              backgroundImage: "url(/shows.jpg)",
+              backgroundImage: "url(/programmes.jpg)",
+              backgroundSize: "200% 400%",
               backgroundPosition:
-                (tile % 2 ? "right" : "left") +
-                " " +
-                (tile < 2 ? "top" : "bottom"),
+                (extra % 2 ? "right " : "left ") +
+                (Math.floor(extra / 2) * 100) / 3 +
+                "%",
             }
-          : undefined
+          : tile >= 0 && tile < 4
+            ? {
+                backgroundImage: "url(/shows.jpg)",
+                backgroundPosition:
+                  (tile % 2 ? "right" : "left") +
+                  " " +
+                  (tile < 2 ? "top" : "bottom"),
+              }
+            : undefined
       }
     >
       <span>{event.category}</span>
