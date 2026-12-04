@@ -38,18 +38,18 @@ public sealed class Preview
                 using var fresh = new Store(new DbContextOptionsBuilder<Store>().UseSqlite(connection).Options);
                 fresh.Database.EnsureCreated();
                 fresh.Database.ExecuteSqlRaw("PRAGMA max_page_count=1024");
-                Person Add(string name, string role)
+                Person Add(string login, string role, string name = "Somil")
                 {
-                    var email = name.ToLowerInvariant() + "@demo.invalid";
+                    var email = login + "@demo.invalid";
                     var person = new Person { Name = name, Role = role, Email = email, UserName = email,
                         NormalizedEmail = email.ToUpperInvariant(), NormalizedUserName = email.ToUpperInvariant() };
                     fresh.Add(person);
                     return person;
                 }
-                Add("Asha", Accounts.Admin);
-                Add("Neha", Accounts.Guest);
-                var guest = Add("Ravi", Accounts.Guest);
-                Bootstrap.AddProgrammes(fresh, Add("Arjun", Accounts.Host).Id);
+                Add("somil.admin", Accounts.Admin);
+                Add("somil.participant", Accounts.Guest);
+                var guest = Add("ravi", Accounts.Guest, "Ravi");
+                Bootstrap.AddProgrammes(fresh, Add("somil.organiser", Accounts.Host).Id);
                 fresh.Add(new Preferences());
                 var full = fresh.Programmes.Local.First(e => !e.Numbered);
                 full.Capacity = 1;
@@ -58,7 +58,7 @@ public sealed class Preview
             }
             // Always open the isolated store explicitly, even when starting from a live login.
             using var db = new Store(new DbContextOptionsBuilder<Store>().UseSqlite(preview.Connection!).Options);
-            var u = db.Users.OrderBy(x => x.UserName).FirstOrDefault(x => x.Role == input.Value)
+            var u = db.Users.OrderByDescending(x => x.UserName!.StartsWith("somil.")).ThenBy(x => x.UserName).FirstOrDefault(x => x.Role == input.Value)
                 ?? throw new Conflict("No demo member has this role. Exit and start a fresh demo.");
             var jwt = new JwtSecurityToken("EventDesk", "desk",
                 [new("preview", preview.Id!), new("sub", u.Id), new("version", u.SecurityStamp!), new("role", u.Role)],

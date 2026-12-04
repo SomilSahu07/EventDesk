@@ -125,6 +125,9 @@ async function login(email) {
   const organiser = await preview("Event Organiser", guest);
   assert.equal((await api("events", organiser))[0].booked.length, 1);
   const evaluator = await preview("Super Admin", organiser);
+  for (const token of [guest, organiser, evaluator]) {
+    assert.equal((await api("profile", token)).name, "Somil");
+  }
   await api("admin/hours/7", evaluator, "PUT");
   assert.equal((await api("admin", evaluator)).hours, 7);
   assert.equal((await api("admin", a)).hours, 2);
