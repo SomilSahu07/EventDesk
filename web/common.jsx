@@ -18,7 +18,8 @@ export const date = (e) =>
 export const seat = (n) =>
   String.fromCharCode(65 + Math.floor((n - 1) / 8)) + (((n - 1) % 8) + 1);
 export async function request(path, method = "GET", body) {
-  const token = sessionStorage.getItem("ticket");
+  const key = sessionStorage.getItem("preview") ? "preview" : "ticket";
+  const token = sessionStorage.getItem(key);
   const response = await fetch("/api/" + path, {
     method,
     headers: {
@@ -29,7 +30,8 @@ export async function request(path, method = "GET", body) {
   });
   const data = await response.json().catch(() => null);
   if (response.status === 401 && token) {
-    sessionStorage.removeItem("ticket");
+    sessionStorage.removeItem(key);
+    if (key === "preview") alert("Your demo ended. Choose a role to start again.");
     location.reload();
   }
   if (!response.ok)

@@ -11,9 +11,11 @@ var config = builder.Configuration;
 bool local = builder.Environment.IsDevelopment();
 string? sql = config.GetConnectionString("Desk");
 if (!local && string.IsNullOrEmpty(sql)) throw new Exception("Set ConnectionStrings__Desk.");
-builder.Services.AddDbContext<Store>(o =>
+builder.Services.AddScoped<Preview>();
+builder.Services.AddDbContext<Store>((services, o) =>
 {
-    if (sql == null) o.UseSqlite(config["LocalDatabase"] ?? "Data Source=desk.db");
+    if (services.GetRequiredService<Preview>().Connection is string demo) o.UseSqlite(demo);
+    else if (sql == null) o.UseSqlite(config["LocalDatabase"] ?? "Data Source=desk.db");
     else o.UseSqlServer(sql);
 });
 builder.Services.AddIdentityCore<Person>(o =>
@@ -31,6 +33,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.TokenValidationParameters = new() { ValidIssuer = "EventDesk", ValidAudience = "desk", IssuerSigningKey = key, ValidateIssuerSigningKey = true, RoleClaimType = "role", ValidAlgorithms = ["HS256"] };
     o.Events.OnTokenValidated = async ctx =>
     {
+        if (ctx.Principal!.FindFirstValue("preview") is string id &&
+            !ctx.HttpContext.RequestServices.GetRequiredService<Preview>().Select(id))
+        {
+            ctx.Fail("Demo expired.");
+            return;
+        }
         var db = ctx.HttpContext.RequestServices.GetRequiredService<Store>();
         var person = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == ctx.Principal!.FindFirstValue("sub"));
         if (person == null || person.SecurityStamp != ctx.Principal!.FindFirstValue("version") || person.Role != ctx.Principal!.FindFirstValue("role")) ctx.Fail("Sign in again.");
@@ -55,7 +63,22 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Headers.ContainsKey("Authorization") && ctx.User.Identity?.IsAuthenticated != true)
+    {
+        ctx.Response.StatusCode = 401;
+        return;
+    }
+    if (ctx.User.HasClaim(c => c.Type == "preview") && ctx.Request.Path.StartsWithSegments("/api/account"))
+    {
+        ctx.Response.StatusCode = 403;
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
+Preview.Map(app, key);
 app.MapGet("/health", async (Store db) => await db.Database.CanConnectAsync() ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503));
 Accounts.Map(app, key);
 Calendar.Map(app);

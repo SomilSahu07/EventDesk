@@ -385,3 +385,17 @@ dialog:has(.receipt) {
     max-width: none;
   }
 }
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px clamp(18px, 4vw, 60px);
+  background: #eeefff;
+  color: #302f68;
+  border-bottom: 1px solid #dbddf4;
+}
+.preview-bar > div { flex: 1 1 240px; }
+.preview-bar small { display: block; margin-top: 4px; color: #525477; }
+.preview-bar select { width: auto; min-height: 42px; color: #302f68; background-color: white; }

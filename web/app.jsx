@@ -16,6 +16,7 @@ import {
 import "./desk.css";
 
 function App() {
+  const demo = Boolean(sessionStorage.getItem("preview"));
   const [person, setPerson] = useState(null),
     [page, navigate] = useState("Discover"),
     [panel, setPanel] = useState(null),
@@ -67,7 +68,7 @@ function App() {
   }
   useEffect(() => {
     run(async () => {
-      if (sessionStorage.getItem("ticket")) setPerson(await request("profile"));
+      if (demo || sessionStorage.getItem("ticket")) setPerson(await request("profile"));
       await load();
     });
   }, []);
@@ -158,11 +159,11 @@ function App() {
               </button>
               <button
                 onClick={() => {
-                  sessionStorage.removeItem("ticket");
+                  sessionStorage.removeItem(demo ? "preview" : "ticket");
                   location.reload();
                 }}
               >
-                Sign out
+                {demo ? "Exit demo" : "Sign out"}
               </button>
             </>
           ) : (
@@ -192,6 +193,26 @@ function App() {
             </div>
           )}
         </header>
+        <div className="preview-bar">
+          <div>
+            <strong>{demo ? "Evaluator demo active" : "Try the evaluator demo"}</strong>
+            <small>{demo ? "Sample data only · resets within 30 minutes" : "Explore all three roles with sample data. No sign-in needed."}</small>
+          </div>
+          <select aria-label="Evaluator demo role" disabled={busy}
+            value={demo ? person?.role || "" : ""}
+            onChange={(e) => run(async () => {
+              const result = await request("preview", "POST", { value: e.target.value });
+              sessionStorage.setItem("preview", result.token);
+              location.reload();
+            })}>
+            <option value="" disabled>Choose demo role</option>
+            {roles.map(role => <option key={role}>{role}</option>)}
+          </select>
+          {demo && <button onClick={() => {
+            sessionStorage.removeItem("preview");
+            location.reload();
+          }}>Exit demo</button>}
+        </div>
         <section>
           <h1>
             {page === "Discover"
