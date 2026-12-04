@@ -16,6 +16,7 @@ import {
 import "./desk.css";
 
 function App() {
+  const [catalogue, setCatalogue] = useState("loading");
   const demo = Boolean(sessionStorage.getItem("preview"));
   const [person, setPerson] = useState(null),
     [page, navigate] = useState("Discover"),
@@ -63,15 +64,22 @@ function App() {
     const list = await request("events");
     const data = path ? await request(path) : [];
     setEvents(list);
+    setCatalogue("ready");
     setRows(data);
     navigate(target);
   }
-  useEffect(() => {
+  function startCatalogue() {
     run(async () => {
-      if (demo || sessionStorage.getItem("ticket")) setPerson(await request("profile"));
-      await load();
+      setCatalogue("loading");
+      try {
+        if (demo || sessionStorage.getItem("ticket")) setPerson(await request("profile"));
+        await load();
+      } catch {
+        setCatalogue("failed");
+      }
     });
-  }, []);
+  }
+  useEffect(startCatalogue, []);
   const event = events.find((e) => e.id === panel?.event?.id) || panel?.event;
   const full = event && event.booked.length >= event.capacity;
   const upcoming = (e) => start(e) > new Date();
@@ -286,7 +294,9 @@ function App() {
                   </button>
                 ))}
               </div>
-              {!directory.length && !busy && <p>No matching events.</p>}
+              {catalogue === "loading" && <p role="status">Loading events… You can search while you wait.</p>}
+              {catalogue === "failed" && <p role="alert">Couldn’t load events. <button disabled={busy} onClick={startCatalogue}>Try again</button></p>}
+              {catalogue === "ready" && !directory.length && !busy && <p>No matching events.</p>}
             </>
           )}
           {page === "My tickets" &&
@@ -436,9 +446,10 @@ function App() {
           close={() => open(null)}
         >
           {error && <p role="alert">{error}</p>}
-          <fieldset disabled={busy}>
+          <fieldset disabled={busy && !(catalogue === "loading" && panel.type === "account")}>
             {panel.type === "account" && (
               <Account
+                loading={catalogue === "loading"}
                 panel={panel}
                 open={open}
                 run={run}

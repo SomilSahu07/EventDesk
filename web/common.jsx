@@ -123,7 +123,7 @@ export function Dialog({ title, close, children }) {
     </dialog>
   );
 }
-export function Account({ panel, open, run, login }) {
+export function Account({ panel, open, run, login, loading }) {
   const [email, setEmail] = useState(""),
     [visible, show] = useState(false),
     [role, choose] = useState(roles[1]);
@@ -231,7 +231,8 @@ export function Account({ panel, open, run, login }) {
             symbol.
           </small>
         )}
-        <button className="primary">
+        {loading && <small role="status">Connecting… You can fill in the form now.</small>}
+        <button className="primary" disabled={loading}>
           {mode === "register"
             ? "Create account"
             : mode === "reset"
