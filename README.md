@@ -2,6 +2,33 @@
 
 XYZ Events registration and attendance portal. React and Vite serve a single-page interface from an ASP.NET Core 10 web application.
 
+## Deployment and demo
+
+[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Download the 5 min 30 sec walkthrough (MP4)](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/EventDesk.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47302760448)
+
+Choose **Participant** under **Try the evaluator demo**, book a seat, then switch to **Event Organiser** in the same tab to check the roster. Choose **Super Admin** to inspect members and reminder settings. These roles share an isolated, in-memory SQLite database that expires after 30 minutes or an app restart. Live accounts use Azure SQL.
+
+The silent, captioned walkthrough combines screens captured on Azure with verified API results. Registration was tested locally. The staff settings test used a separate Azure demo session.
+
+The [deployment guide](docs/demo.md) explains the Azure configuration and GitHub identity. The [workflow](.github/workflows/build.yml) builds and tests on pushes and pull requests. A manual production run from main deploys the tested artifact and checks the live site.
+
+<details>
+<summary>View deployment screenshots</summary>
+
+The Azure resource group contains the app, hosting plan, SQL database, SQL server and deployment identity.
+
+![Central India resource group](docs/evidence/Resources.png)
+
+App Service shows EventDesk running on Linux with .NET 10 and the free F1 plan.
+
+![Azure App Service overview](docs/evidence/AppService.png)
+
+The public catalogue offers event filters, account sign-in and the evaluator role menu.
+
+![EventDesk on Azure](docs/evidence/Catalogue.jpg)
+
+</details>
+
 ## Local setup
 
 Install Node 24 and .NET 10. Set AdminPassword privately in your shell before first launch. Use ten characters or more with upper and lower case, digits and a symbol.
