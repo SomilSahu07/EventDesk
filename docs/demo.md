@@ -17,7 +17,7 @@ Use issuer `https://token.actions.githubusercontent.com` and audience `api://Azu
 
 Production starts with an empty catalog. Register the organiser, assign their role through Members and publish events. Production passwords require ten or more characters with mixed case, digits and a symbol. Use distinct private credentials and signing keys per environment.
 
-# Six-minute walkthrough
+# Demo steps
 
 1. Register a participant, keep the recovery code off screen and show the profile.
 2. As Super Admin, assign an organiser role to another registered member and set reminder hours.

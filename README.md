@@ -4,7 +4,7 @@ XYZ Events registration and attendance portal. React and Vite serve a single-pag
 
 ## Deployment and demo
 
-[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Quick tour at 3× speed (1 min 50 sec, MP4)](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/EventDesk-3x.mp4) · [Full walkthrough (5 min 30 sec, MP4)](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/EventDesk.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47302760448)
+[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Walkthrough](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/Walkthrough.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47302760448)
 
 Choose **Participant** under **Try the evaluator demo**, book a seat, then switch to **Event Organiser** in the same tab to check the roster. Choose **Super Admin** to inspect members and reminder settings. These roles share an isolated, in-memory SQLite database that expires after 30 minutes or an app restart. Live accounts use Azure SQL.
 
