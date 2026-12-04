@@ -116,6 +116,19 @@ async function login(email) {
   const member = await api("profile", next);
   await api("admin/member/" + member.id, a, "DELETE");
   await assert.rejects(api("profile", next), /401/);
+  const preview = async (value, token) =>
+    (await api("preview", token, "POST", { value })).token;
+  const guest = await preview("Participant", a);
+  await assert.rejects(api("admin", guest), /403/);
+  const show = (await api("events", guest))[0];
+  await api("events/" + show.id + "/reserve?seat=1", guest, "POST");
+  const organiser = await preview("Event Organiser", guest);
+  assert.equal((await api("events", organiser))[0].booked.length, 1);
+  const evaluator = await preview("Super Admin", organiser);
+  await api("admin/hours/7", evaluator, "PUT");
+  assert.equal((await api("admin", evaluator)).hours, 7);
+  assert.equal((await api("admin", a)).hours, 2);
+  assert.equal((await api("admin", await preview("Super Admin"))).hours, 24);
   console.log(
     "Account, roles, competition, promotion, reminders and attendance passed",
   );
