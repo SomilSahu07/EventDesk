@@ -17,11 +17,12 @@ export const date = (e) =>
   start(e).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 export const seat = (n) =>
   String.fromCharCode(65 + Math.floor((n - 1) / 8)) + (((n - 1) % 8) + 1);
-export async function request(path, method = "GET", body) {
+export async function request(path, method = "GET", body, signal) {
   const key = sessionStorage.getItem("preview") ? "preview" : "ticket";
   const token = sessionStorage.getItem(path === "preview" ? "preview" : key);
   const response = await fetch("/api/" + path, {
     method,
+    signal,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: "Bearer " + token } : {}),
@@ -127,11 +128,45 @@ export function Dialog({ title, close, children }) {
     </dialog>
   );
 }
+async function signIn(body) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 100000);
+  try {
+    const result = await request("account/login", "POST", body, controller.signal);
+    if (!result?.token || !result.person) throw Error("Incomplete sign-in response. Please try again.");
+    return result;
+  } catch (error) {
+    if (controller.signal.aborted || [502, 503, 504].includes(error.status))
+      throw Error("Sign-in took too long. Try again, or close this window and choose a demo role.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function SignInWait() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <small className="sign-in-wait" role="status">
+      {seconds < 5 ? "Checking your details…" : seconds < 60
+        ? "Still connecting. The first sign-in after inactivity can take about a minute."
+        : "Still waiting for the server. You can retry if the request times out."}
+      {seconds >= 5 && <span aria-hidden="true"> ({seconds}s)</span>}
+    </small>
+  );
+}
+
 export function Account({ panel, open, run, login, loading }) {
   const [email, setEmail] = useState(""),
     [visible, show] = useState(false),
     [role, choose] = useState(roles[1]);
   const mode = panel.mode || "login";
+  const [signingIn, setSigningIn] = useState(false);
   function change(next) {
     show(false);
     open({ ...panel, mode: next, code: null });
@@ -173,8 +208,12 @@ export function Account({ panel, open, run, login, loading }) {
           ev.preventDefault();
           const body = Object.fromEntries(new FormData(ev.currentTarget));
           run(async () => {
-            const result = await request("account/" + mode, "POST", body);
-            if (mode !== "login") return open({ ...panel, code: result.code });
+            if (mode !== "login") {
+              const result = await request("account/" + mode, "POST", body);
+              return open({ ...panel, code: result.code });
+            }
+            setSigningIn(true);
+            const result = await signIn(body).finally(() => setSigningIn(false));
             if (panel.staff && result.person.role !== role)
               throw Error(
                 "This account is assigned to " + result.person.role + ".",
@@ -235,9 +274,10 @@ export function Account({ panel, open, run, login, loading }) {
             symbol.
           </small>
         )}
-        {loading && <small role="status">Connecting to your live account…</small>}
-        <button className="primary" disabled={loading}>
-          {mode === "register"
+        {signingIn && <SignInWait />}
+        {loading && !signingIn && <small role="status">Connecting…</small>}
+        <button className="primary" disabled={loading} aria-busy={signingIn}>
+          {signingIn ? <><span className="waiting-ring" aria-hidden="true" />Signing in…</> : mode === "register"
             ? "Create account"
             : mode === "reset"
               ? "Reset password"

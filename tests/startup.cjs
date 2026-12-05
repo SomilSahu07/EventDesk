@@ -20,7 +20,9 @@ module.exports = async function testStartup() {
       home = await fetch(url).catch(() => null);
     }
     assert(home?.ok, "Home page must open without SQL");
-    assert.match(await home.text(), /EventDesk/);
+    const html = await home.text();
+    assert.match(html, /Opening EventDesk/);
+    assert.doesNotMatch(html, /rel="stylesheet"/, "Opening screen must paint without a CSS request");
     const live = await fetch(url + "/api/events");
     assert(live.status >= 500, "Do not substitute demo events for live data");
     const demo = await fetch(url + "/api/preview", {
