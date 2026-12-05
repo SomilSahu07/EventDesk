@@ -51,12 +51,41 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
 });
 var app = builder.Build();
+var setupLock = new SemaphoreSlim(1, 1);
+bool ready = false;
+
+// Let the page and SQLite demo start even if Azure SQL is still resuming.
+// Only one live request at a time may apply migrations and seed the database.
+async Task EnsureReady(CancellationToken cancelled)
+{
+    if (Volatile.Read(ref ready)) return;
+    await setupLock.WaitAsync(cancelled);
+    try
+    {
+        if (ready) return;
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Store>();
+        if (sql != null) await db.Database.MigrateAsync();
+        else await db.Database.EnsureCreatedAsync();
+        await Bootstrap.Run(db, scope.ServiceProvider.GetRequiredService<UserManager<Person>>(), config, local);
+        Volatile.Write(ref ready, true);
+    }
+    finally { setupLock.Release(); }
+}
 app.Use(async (ctx, next) =>
 {
     if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
     try { await next(); }
+    catch (Exception ex) when (!ctx.Response.HasStarted &&
+        ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 40613 or 40197 or 40501 or -2 })
+    {
+        app.Logger.LogWarning("SQL temporarily unavailable for {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = 503;
+        ctx.Response.Headers.RetryAfter = "5";
+        await ctx.Response.WriteAsJsonAsync(new { error = "Database temporarily unavailable. Check the result before trying again." });
+    }
     catch (Conflict ex) { ctx.Response.StatusCode = 409; await ctx.Response.WriteAsJsonAsync(new { error = ex.Message }); }
 });
 app.UseDefaultFiles();
@@ -78,15 +107,16 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseAuthorization();
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path;
+    bool demo = ctx.User.HasClaim(c => c.Type == "preview") || path == "/api/preview";
+    if (path == "/health" || (path.StartsWithSegments("/api") && !demo))
+        await EnsureReady(ctx.RequestAborted);
+    await next();
+});
 Preview.Map(app, key);
 app.MapGet("/health", async (Store db) => await db.Database.CanConnectAsync() ? Results.Ok(new { status = "healthy" }) : Results.StatusCode(503));
 Accounts.Map(app, key);
 Calendar.Map(app);
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<Store>();
-    if (sql != null) await db.Database.MigrateAsync();
-    else await db.Database.EnsureCreatedAsync();
-    await Bootstrap.Run(db, scope.ServiceProvider.GetRequiredService<UserManager<Person>>(), config, local);
-}
 app.Run();
