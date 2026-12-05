@@ -16,6 +16,7 @@ async function login(email) {
   return (await api("account/login", null, "POST", { email, password })).token;
 }
 (async () => {
+  await require("./startup.cjs")();
   const a = await login(process.env.AdminEmail);
   assert.equal((await api("admin", a)).people.length, 1);
   assert.deepEqual(await api("events"), []);

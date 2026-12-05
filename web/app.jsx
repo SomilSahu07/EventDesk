@@ -17,6 +17,7 @@ import "./desk.css";
 
 function App() {
   const [catalogue, setCatalogue] = useState("loading");
+  const [switching, setSwitching] = useState(false);
   const demo = Boolean(sessionStorage.getItem("preview"));
   const [person, setPerson] = useState(null),
     [page, navigate] = useState("Discover"),
@@ -38,7 +39,7 @@ function App() {
     ...(admin ? ["Members"] : []),
   ];
   async function run(action) {
-    if (busy) return;
+    if (busy || switching) return;
     wait(true);
     fail("");
     try {
@@ -71,11 +72,20 @@ function App() {
   function startCatalogue() {
     run(async () => {
       setCatalogue("loading");
-      try {
-        if (demo || sessionStorage.getItem("ticket")) setPerson(await request("profile"));
-        await load();
-      } catch {
-        setCatalogue("failed");
+      // Retry only the initial reads. Never replay a booking or other write.
+      const deadline = Date.now() + 120000;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          if (demo || sessionStorage.getItem("ticket")) setPerson(await request("profile"));
+          await load("Discover");
+          return;
+        } catch (e) {
+          if (![502, 503, 504].includes(e.status) || Date.now() >= deadline) {
+            setCatalogue("failed");
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, attempt < 2 ? 5000 : 15000));
+        }
       }
     });
   }
@@ -206,13 +216,19 @@ function App() {
             <strong>{demo ? "Evaluator demo active" : "Try the evaluator demo"}</strong>
             <small>{demo ? "Sample data only · resets within 30 minutes" : "Explore all three roles with sample data. No sign-in needed."}</small>
           </div>
-          <select aria-label="Evaluator demo role" disabled={busy}
+          <select aria-label="Evaluator demo role" disabled={switching || (busy && catalogue !== "loading")}
             value={demo ? person?.role || "" : ""}
-            onChange={(e) => run(async () => {
-              const result = await request("preview", "POST", { value: e.target.value });
-              sessionStorage.setItem("preview", result.token);
-              location.reload();
-            })}>
+            onChange={async (e) => {
+              setSwitching(true);
+              try {
+                const result = await request("preview", "POST", { value: e.target.value });
+                sessionStorage.setItem("preview", result.token);
+                location.reload();
+              } catch (e) {
+                fail(e.message);
+                setSwitching(false);
+              }
+            }}>
             <option value="" disabled>Choose demo role</option>
             {roles.map(role => <option key={role}>{role}</option>)}
           </select>
@@ -294,7 +310,7 @@ function App() {
                   </button>
                 ))}
               </div>
-              {catalogue === "loading" && <p role="status">Loading events… You can search while you wait.</p>}
+              {catalogue === "loading" && <p role="status">Loading events… {demo ? "" : "The first visit can take a minute. You can choose a demo role now."}</p>}
               {catalogue === "failed" && <p role="alert">Couldn’t load events. <button disabled={busy} onClick={startCatalogue}>Try again</button></p>}
               {catalogue === "ready" && !directory.length && !busy && <p>No matching events.</p>}
             </>

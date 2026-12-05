@@ -19,7 +19,7 @@ export const seat = (n) =>
   String.fromCharCode(65 + Math.floor((n - 1) / 8)) + (((n - 1) % 8) + 1);
 export async function request(path, method = "GET", body) {
   const key = sessionStorage.getItem("preview") ? "preview" : "ticket";
-  const token = sessionStorage.getItem(key);
+  const token = sessionStorage.getItem(path === "preview" ? "preview" : key);
   const response = await fetch("/api/" + path, {
     method,
     headers: {
@@ -34,13 +34,16 @@ export async function request(path, method = "GET", body) {
     if (key === "preview") alert("Your demo ended. Choose a role to start again.");
     location.reload();
   }
-  if (!response.ok)
-    throw Error(
+  if (!response.ok) {
+    const error = Error(
       data?.error ||
         (response.status === 401
           ? "Check your email and password."
           : "Request failed (" + response.status + ")."),
     );
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 export function Brand() {
