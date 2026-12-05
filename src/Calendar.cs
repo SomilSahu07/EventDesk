@@ -26,30 +26,30 @@ public static class Calendar
         return result;
     }
     static void Notify(Store db, Ticket t, string message) => db.Alerts.Add(new Alert { Recipient = t.PersonId, Text = message });
+    internal static async Task<object> List(Store db, string? user, bool admin, bool host)
+    {
+        return await db.Programmes.Where(e => admin || host && e.Host == user || e.Status == "Published").OrderBy(e => e.Start)
+        .Select(e => new
+        {
+            e.Id,
+            e.Title,
+            e.Category,
+            e.Start,
+            e.Venue,
+            e.Numbered,
+            e.Status,
+            e.Capacity,
+            manage = admin || host && e.Host == user,
+            waiting = e.Tickets.Count(t => t.State == "Waitlisted"),
+            booked = e.Tickets.Where(t => t.State == "Confirmed").Select(t => t.Seat).ToList(),
+            mine = e.Tickets.Where(t => t.PersonId == user && t.State != "Cancelled").Select(t => t.State).FirstOrDefault()
+        }).ToListAsync();
+    }
     public static void Map(WebApplication app)
     {
         var events = app.MapGroup("/api/events");
-        events.MapGet("", async (Store db, ClaimsPrincipal p) =>
-        {
-            bool admin = p.IsInRole(Accounts.Admin), host = p.IsInRole(Accounts.Host);
-            string? user = p.FindFirstValue("sub");
-            return await db.Programmes.Where(e => admin || host && e.Host == user || e.Status == "Published").OrderBy(e => e.Start)
-            .Select(e => new
-            {
-                e.Id,
-                e.Title,
-                e.Category,
-                e.Start,
-                e.Venue,
-                e.Numbered,
-                e.Status,
-                e.Capacity,
-                manage = admin || host && e.Host == user,
-                waiting = e.Tickets.Count(t => t.State == "Waitlisted"),
-                booked = e.Tickets.Where(t => t.State == "Confirmed").Select(t => t.Seat).ToList(),
-                mine = e.Tickets.Where(t => t.PersonId == user && t.State != "Cancelled").Select(t => t.State).FirstOrDefault()
-            }).ToListAsync();
-        });
+        events.MapGet("", (Store db, ClaimsPrincipal p) =>
+            List(db, p.FindFirstValue("sub"), p.IsInRole(Accounts.Admin), p.IsInRole(Accounts.Host)));
         var staff = app.MapGroup("/api/staff").RequireAuthorization(x => x.RequireRole(Accounts.Host, Accounts.Admin));
         staff.MapPost("", async (Details d, ClaimsPrincipal p, Store db) =>
         {
