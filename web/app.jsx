@@ -14,7 +14,12 @@ import {
   Account,
   Editor,
 } from "./common";
-import "./desk.css";
+import styles from "./desk.css?inline";
+
+// Keep the opening screen independent of a second, render-blocking download.
+const sheet = document.createElement("style");
+sheet.textContent = styles;
+document.head.appendChild(sheet);
 
 function App({ initial, selected }) {
   const [catalogue, setCatalogue] = useState(initial ? "ready" : "loading");

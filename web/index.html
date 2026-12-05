@@ -4,9 +4,50 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>EventDesk</title>
+    <style>
+      body { margin: 0; }
+      .opening {
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 18px;
+        padding: 0 24px;
+        text-align: center;
+        background: #faf8f5;
+        color: #312744;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      .opening strong { font: bold 44px Georgia, serif; letter-spacing: -.05em; }
+      .opening i { color: #ab3f29; font-weight: 400; }
+      .opening a { color: #91341f; }
+      .opening .slow { animation: reveal 12s step-end; }
+      @keyframes reveal { from { visibility: hidden; } to { visibility: visible; } }
+      .waiting-ring {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        margin-right: .5em;
+        vertical-align: -.12em;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: turn .85s linear infinite;
+      }
+      @keyframes turn { to { transform: rotate(1turn); } }
+      @media (prefers-reduced-motion: reduce) { .waiting-ring { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="opening">
+        <strong>Event<i>Desk</i></strong>
+        <div role="status"><span class="waiting-ring" aria-hidden="true"></span>Opening EventDesk…</div>
+        <div class="slow">Taking longer than usual? <a href="/">Reload page</a></div>
+        <noscript>Turn on JavaScript to browse events and sign in.</noscript>
+      </div>
+    </div>
     <script type="module" src="/app.jsx"></script>
   </body>
 </html>
