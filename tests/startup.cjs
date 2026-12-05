@@ -28,11 +28,14 @@ module.exports = async function testStartup() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value: "Participant" }),
     });
-    const { token } = await demo.json();
+    const { token, events: initial, person } = await demo.json();
+    assert.equal(person.role, "Participant");
+    assert(initial.length === 8 && initial.every(event => !event.manage));
     const events = await fetch(url + "/api/events", {
       headers: { Authorization: "Bearer " + token },
     });
-    assert(events.ok && (await events.json()).length > 0);
+    assert(events.ok);
+    assert.deepEqual(await events.json(), initial);
     console.log("Page and evaluator demo available with SQL offline");
   } finally {
     app.kill();

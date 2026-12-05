@@ -44,6 +44,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         if (person == null || person.SecurityStamp != ctx.Principal!.FindFirstValue("version") || person.Role != ctx.Principal!.FindFirstValue("role")) ctx.Fail("Sign in again.");
     };
 });
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(o =>
 {
@@ -89,7 +90,17 @@ app.Use(async (ctx, next) =>
     catch (Conflict ex) { ctx.Response.StatusCode = 409; await ctx.Response.WriteAsJsonAsync(new { error = ex.Message }); }
 });
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Compress only public, fingerprinted Vite assets. Never cache API responses.
+app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/assets"), branch => branch.UseResponseCompression());
+app.UseStaticFiles(new StaticFileOptions {
+    OnPrepareResponse = file => {
+        if (file.Context.Request.Path.StartsWithSegments("/assets"))
+            file.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+        else if (file.File.Name.EndsWith(".jpg"))
+            file.Context.Response.Headers.CacheControl = "public,max-age=3600";
+        else file.Context.Response.Headers.CacheControl = "no-cache";
+    }
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.Use(async (ctx, next) =>
@@ -111,7 +122,26 @@ app.Use(async (ctx, next) =>
 {
     var path = ctx.Request.Path;
     bool demo = ctx.User.HasClaim(c => c.Type == "preview") || path == "/api/preview";
-    if (path == "/health" || (path.StartsWithSegments("/api") && !demo))
+    if (sql != null && path.StartsWithSegments("/api/account") && !demo)
+    {
+        // Retry a resuming connection before the handler runs. Never replay credentials or writes.
+        var db = ctx.RequestServices.GetRequiredService<Store>();
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await EnsureReady(ctx.RequestAborted);
+                await db.Database.OpenConnectionAsync(ctx.RequestAborted);
+                break;
+            }
+            catch (Exception ex) when (attempt < 2 &&
+                ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 40613 })
+            {
+                await Task.Delay(3000, ctx.RequestAborted);
+            }
+        }
+    }
+    else if (path == "/health" || (path.StartsWithSegments("/api") && !demo))
         await EnsureReady(ctx.RequestAborted);
     await next();
 });

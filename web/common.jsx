@@ -29,7 +29,7 @@ export async function request(path, method = "GET", body) {
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => null);
-  if (response.status === 401 && token) {
+  if (response.status === 401 && token && token === (sessionStorage.getItem("preview") || sessionStorage.getItem("ticket"))) {
     sessionStorage.removeItem(key);
     if (key === "preview") alert("Your demo ended. Choose a role to start again.");
     location.reload();
@@ -53,19 +53,20 @@ export function Brand() {
     </strong>
   );
 }
+export const samples = [
+  { title: "Campus Placement Seminar", category: "Training", venue: "University Auditorium, Indore" },
+  { title: "Excel for Office Work", category: "Workshop", venue: "IT Training Centre, Pune" },
+  { title: "IPL Auction", category: "Sports", venue: "Student Hall, Mumbai" },
+  { title: "Music Concert", category: "Music", venue: "Open Air Theatre, Bengaluru" },
+  { title: "College Hackathon", category: "Hackathon", venue: "Innovation Lab, Hyderabad" },
+  { title: "Presentation Skills Workshop", category: "Training", venue: "Business Centre, Gurugram" },
+  { title: "Career Guidance Session", category: "Training", venue: "College Seminar Hall, Lucknow" },
+  { title: "Team Leadership Conference", category: "Conference", venue: "Convention Centre, Chennai" },
+];
+
 export function Photo({ event }) {
-  const titles = [
-    "Campus Placement Seminar",
-    "Excel for Office Work",
-    "IPL Auction",
-    "Music Concert",
-    "College Hackathon",
-    "Presentation Skills Workshop",
-    "Career Guidance Session",
-    "Team Leadership Conference",
-  ];
-  const match = titles.findIndex(
-    (t) => t.toLowerCase() === event.title.trim().toLowerCase(),
+  const match = samples.findIndex(
+    (sample) => sample.title.toLowerCase() === event.title.trim().toLowerCase(),
   );
   const fallback = {
     Training: 0,
@@ -234,7 +235,7 @@ export function Account({ panel, open, run, login, loading }) {
             symbol.
           </small>
         )}
-        {loading && <small role="status">Connecting… You can fill in the form now.</small>}
+        {loading && <small role="status">Connecting to your live account…</small>}
         <button className="primary" disabled={loading}>
           {mode === "register"
             ? "Create account"

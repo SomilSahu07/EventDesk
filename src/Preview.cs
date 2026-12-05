@@ -21,7 +21,7 @@ public sealed class Preview
 
     public static void Map(WebApplication app, SymmetricSecurityKey key)
     {
-        app.MapPost("/api/preview", (Change input, Preview preview) =>
+        app.MapPost("/api/preview", async (Change input, Preview preview) =>
         {
             if (input.Value is not (Accounts.Admin or Accounts.Host or Accounts.Guest))
                 return Results.BadRequest();
@@ -63,7 +63,11 @@ public sealed class Preview
             var jwt = new JwtSecurityToken("EventDesk", "desk",
                 [new("preview", preview.Id!), new("sub", u.Id), new("version", u.SecurityStamp!), new("role", u.Role)],
                 expires: DateTime.UtcNow.AddMinutes(30), signingCredentials: new(key, "HS256"));
-            return Results.Ok(new { token = new JwtSecurityTokenHandler().WriteToken(jwt) });
+            return Results.Ok(new {
+                token = new JwtSecurityTokenHandler().WriteToken(jwt),
+                person = new { u.Id, u.Name, u.Email, u.Role },
+                events = await Calendar.List(db, u.Id, u.Role == Accounts.Admin, u.Role == Accounts.Host)
+            });
         }).RequireRateLimiting("login");
     }
 }
