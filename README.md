@@ -69,7 +69,7 @@ To try registration, choose **Create account**. New accounts start as Participan
 
 The React interface is in `web`. Vite builds it, and the ASP.NET Core app in `src` serves it alongside the C# Web API. The API reads and writes data through Entity Framework Core.
 
-### What if two people pick C4?
+### What if two people pick seat C4?
 
 Both can see C4 as available on their screens. Picking it highlights the seat. The booking happens when they press **Confirm**.
 
