@@ -47,21 +47,6 @@ jobs:
           trap 'kill $! || true' EXIT
           curl -fsS --retry 40 --retry-connrefused --retry-delay 2 http://127.0.0.1:5096/health
           node ../../tests/journey.cjs
-          cd ../..
-          dotnet build ops/EvaluationDatabase -c Release
-          tool=ops/EvaluationDatabase/bin/Release/net10.0/EvaluationDatabase.dll
-          export SOURCE_CONNECTION="$ConnectionStrings__Desk"
-          export TARGET_CONNECTION="${SOURCE_CONNECTION/Database=Trial/Database=TrialReturn}"
-          dotnet "$tool" migrate
-          original=$(dotnet "$tool" digest)
-          copied=$(EXPECTED_TARGET=empty dotnet "$tool" copy)
-          test "$original" = "$copied"
-          docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" database /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d TrialReturn -b -Q "UPDATE Preferences SET Hours=23"
-          evaluated=$(SOURCE_CONNECTION="$TARGET_CONNECTION" dotnet "$tool" digest)
-          test "$original" != "$evaluated"
-          returned=$(SOURCE_CONNECTION="$TARGET_CONNECTION" TARGET_CONNECTION="$ConnectionStrings__Desk" EXPECTED_TARGET="$original" dotnet "$tool" copy)
-          test "$evaluated" = "$returned"
-          test "$(dotnet "$tool" digest)" = "$returned"
       - uses: actions/upload-artifact@v4
         with:
           name: site

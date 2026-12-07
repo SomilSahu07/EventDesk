@@ -10,7 +10,7 @@ EventDesk keeps the event, its bookings and the attendance list together. Partic
 
 You can try all three roles without creating an account. Here's one way to follow a booking from start to finish.
 
-1. Under **Try the evaluator demo**, choose **Participant**. Open *Campus Placement Seminar*, pick a seat and confirm it. Check **My tickets** for the seat number.
+1. Under **Try a demo role**, choose **Participant**. Open *Campus Placement Seminar*, pick a seat and confirm it. Check **My tickets** for the seat number.
 2. In the same tab, switch to **Event Organiser**. Open the seminar under **Manage**, then choose **Roster**. Find the seat you booked, check the participant in and look at **Reports**.
 3. Switch to **Super Admin** and open **Members** to see who has each role and how far in advance event reminders appear.
 
@@ -27,11 +27,11 @@ The Azure resource group contains the app, hosting plan, SQL database, SQL serve
 
 ![Central India resource group](docs/evidence/Resources.png)
 
-App Service shows EventDesk running on Linux with .NET 10 and the free F1 plan.
+The App Service overview shows the original Linux deployment. The live app now runs on the B1 plan with Always On and uses Azure SQL Basic.
 
 ![Azure App Service overview](docs/evidence/AppService.png)
 
-The public catalogue offers event filters, account sign-in and the evaluator role menu.
+The public catalogue offers event filters, account sign-in and the demo role menu.
 
 ![EventDesk on Azure](docs/evidence/Catalogue.jpg)
 

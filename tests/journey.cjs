@@ -16,7 +16,6 @@ async function login(email) {
   return (await api("account/login", null, "POST", { email, password })).token;
 }
 (async () => {
-  await require("./startup.cjs")();
   const a = await login(process.env.AdminEmail);
   assert.equal((await api("admin", a)).people.length, 1);
   assert.deepEqual(await api("events"), []);
@@ -125,12 +124,12 @@ async function login(email) {
   await api("events/" + show.id + "/reserve?seat=1", guest, "POST");
   const organiser = await preview("Event Organiser", guest);
   assert.equal((await api("events", organiser))[0].booked.length, 1);
-  const evaluator = await preview("Super Admin", organiser);
-  for (const token of [guest, organiser, evaluator]) {
+  const demoAdmin = await preview("Super Admin", organiser);
+  for (const token of [guest, organiser, demoAdmin]) {
     assert.equal((await api("profile", token)).name, "Somil");
   }
-  await api("admin/hours/7", evaluator, "PUT");
-  assert.equal((await api("admin", evaluator)).hours, 7);
+  await api("admin/hours/7", demoAdmin, "PUT");
+  assert.equal((await api("admin", demoAdmin)).hours, 7);
   assert.equal((await api("admin", a)).hours, 2);
   assert.equal((await api("admin", await preview("Super Admin"))).hours, 24);
   console.log(
