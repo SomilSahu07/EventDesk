@@ -22,12 +22,16 @@ async function login(email) {
   await api("admin/hours/2", a, "PUT");
   assert.equal((await api("admin", a)).hours, 2);
   const email = "organiser@example.test";
-  await api("account/register", null, "POST", {
+  const registration = await api("account/register", null, "POST", {
     email,
     password,
     name: "Host",
   });
-  const original = await login(email);
+  const original = registration.token;
+  assert.equal(registration.person.role, "Participant");
+  assert.match(registration.code, /^[0-9A-F]{40}$/);
+  assert.deepEqual(await api("profile", original), registration.person);
+  await assert.rejects(api("admin", original), /403/);
   const profile = await api("profile", original, "PUT", {
     value: "Event Host",
   });

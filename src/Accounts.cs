@@ -17,11 +17,17 @@ public static class Accounts
         if (!result.Succeeded) throw new Conflict(string.Join(" ", result.Errors.Select(e => e.Description)));
     }
     static string Hash(string value) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
-    static async Task<object> Recovery(UserManager<Person> users, Person person)
+    sealed record RecoveryCode(string Code);
+    static async Task<RecoveryCode> Recovery(UserManager<Person> users, Person person)
     {
         string code = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
         Require(await users.SetAuthenticationTokenAsync(person, "Desk", "Recovery", Hash(code)));
-        return new { code };
+        return new(code);
+    }
+    static string IssueToken(Person u, SymmetricSecurityKey key)
+    {
+        var jwt = new JwtSecurityToken("EventDesk", "desk", [new("sub", u.Id), new("version", u.SecurityStamp!), new("role", u.Role)], expires: DateTime.UtcNow.AddHours(1), signingCredentials: new(key, "HS256"));
+        return new JwtSecurityTokenHandler().WriteToken(jwt);
     }
     public static void Map(WebApplication app, SymmetricSecurityKey key)
     {
@@ -34,7 +40,7 @@ public static class Accounts
             Require(await users.CreateAsync(u, c.Password ?? ""));
             var result = await Recovery(users, u);
             await tx.CommitAsync();
-            return result;
+            return new { result.Code, token = IssueToken(u, key), person = View(u) };
         });
         auth.MapPost("/login", async (Credentials c, UserManager<Person> users) =>
         {
@@ -46,8 +52,7 @@ public static class Accounts
                 return Results.Unauthorized();
             }
             await users.ResetAccessFailedCountAsync(u);
-            var jwt = new JwtSecurityToken("EventDesk", "desk", [new("sub", u.Id), new("version", u.SecurityStamp!), new("role", u.Role)], expires: DateTime.UtcNow.AddHours(1), signingCredentials: new(key, "HS256"));
-            return Results.Ok(new { token = new JwtSecurityTokenHandler().WriteToken(jwt), person = View(u) });
+            return Results.Ok(new { token = IssueToken(u, key), person = View(u) });
         });
         auth.MapPost("/reset", async (Credentials c, UserManager<Person> users, Store db) =>
         {

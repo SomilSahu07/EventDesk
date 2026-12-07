@@ -464,7 +464,8 @@ function App() {
                   setPerson(result.person);
                   open({
                     type: "success",
-                    title: "Successfully signed in",
+                    title: result.code ? "Account created and signed in" : "Successfully signed in",
+                    code: result.code,
                     text: result.person.name + " · " + result.person.role,
                     event,
                   });
@@ -475,6 +476,12 @@ function App() {
             {panel.type === "success" && (
               <div className="receipt">
                 <p>{panel.text}</p>
+                {panel.code && (
+                  <>
+                    <p>Save your single-use recovery code privately.</p>
+                    <code>{panel.code}</code>
+                  </>
+                )}
                 <button
                   className="primary"
                   onClick={() => (event ? detail(event) : open(null))}

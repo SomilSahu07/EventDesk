@@ -170,7 +170,7 @@ export function Account({ panel, open, run, login, loading }) {
           const body = Object.fromEntries(new FormData(ev.currentTarget));
           run(async () => {
             const result = await request("account/" + mode, "POST", body);
-            if (mode !== "login") return open({ ...panel, code: result.code });
+            if (mode === "reset") return open({ ...panel, code: result.code });
             if (panel.staff && result.person.role !== role)
               throw Error(
                 "This account is assigned to " + result.person.role + ".",
