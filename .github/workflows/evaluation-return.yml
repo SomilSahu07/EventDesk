@@ -1,0 +1,50 @@
+name: Return EventDesk to free hosting
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        required: true
+        options: [check, return]
+  schedule:
+    - cron: '37 * 2-4 1 *'
+permissions:
+  contents: read
+jobs:
+  return:
+    if: github.ref == 'refs/heads/main'
+    environment: eventdesk-return
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: eventdesk-evaluation-return
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check the evaluation end time
+        id: date
+        env:
+          MODE: ${{ github.event_name }}
+        run: |
+          today=$(date -u +%Y%m%d%H%M)
+          if [[ "$MODE" == workflow_dispatch || ( "$today" -ge 202701021237 && "$today" -lt 202701050000 ) ]]; then echo "due=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.date.outputs.due == 'true'
+      - uses: actions/setup-dotnet@v4
+        if: steps.date.outputs.due == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - if: steps.date.outputs.due == 'true'
+        run: dotnet build ops/EvaluationDatabase -c Release
+      - uses: azure/login@v2
+        if: steps.date.outputs.due == 'true'
+        with:
+          client-id: ${{ vars.CLIENT_ID }}
+          tenant-id: ${{ vars.TENANT_ID }}
+          subscription-id: ${{ vars.SUBSCRIPTION_ID }}
+      - if: steps.date.outputs.due == 'true'
+        env:
+          ACTION: ${{ inputs.action || 'return' }}
+        run: python ops/return_evaluation.py "$ACTION"
