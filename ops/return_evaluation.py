@@ -74,6 +74,26 @@ def stop():
         if az("webapp","show","-g",GROUP,"-n",APP)["state"]!="Stopped": raise RuntimeError("Wait for stop")
     retry_read(stopped)
 
+def finish_return(free):
+    current = settings()
+    if current[LIVE] != free or not current.get("DeskEvaluation__Returned") or not current.get("DeskEvaluation__Activated"):
+        raise RuntimeError("Missing verified switch to original database")
+    restart_and_check()
+    if az("appservice","plan","show","-g",GROUP,"-n",PLAN)["sku"]["name"] != "F1":
+        az("webapp","config","set","-g",GROUP,"-n",APP,"--always-on","false")
+        az("appservice","plan","update","-g",GROUP,"-n",PLAN,"--sku","F1")
+    restart_and_check()
+    if az("appservice","plan","show","-g",GROUP,"-n",PLAN)["sku"]["name"] != "F1":
+        raise RuntimeError("Free plan check")
+    # A retry can arrive after the paid DB was deleted and before the settings were cleared.
+    dbs = az("sql","db","list","-g",GROUP,"-s",TEMP_SERVER)
+    if any(db["name"] == TEMP_DB for db in dbs):
+        az("sql","db","delete","-g",GROUP,"-s",TEMP_SERVER,"-n",TEMP_DB,"--yes")
+    az("webapp","config","appsettings","delete","-g",GROUP,"-n",APP,
+       "--setting-names",ORIGINAL,TEMPORARY,BASELINE,"DeskEvaluation__Activated","DeskEvaluation__Returned")
+    restart_and_check()
+    print("Return verified: F1, original SQL database, healthy endpoints, temporary database removed.")
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("action",choices=["check","return"])
@@ -90,6 +110,9 @@ def main():
     if FREE_SERVER+".database.windows.net" not in free.lower() or TEMP_SERVER+".database.windows.net" not in paid.lower():
         raise RuntimeError("Unexpected database host")
     if config[LIVE] not in (paid,free): raise RuntimeError("Unexpected active database")
+    if action == "return" and config[LIVE] == free and config.get("DeskEvaluation__Returned"):
+        finish_return(free)
+        return
     runner=str(ipaddress.IPv4Address(urllib.request.urlopen("https://api.ipify.org",timeout=20).read().decode().strip()))
     touched=[]
     try:
@@ -110,21 +133,7 @@ def main():
                 set_settings({LIVE:free,"DeskEvaluation__Returned":result})
             finally:
                 restart_and_check()
-        if not settings().get("DeskEvaluation__Returned"): raise RuntimeError("Missing verified data return")
-        if settings()[LIVE]!=free: raise RuntimeError("Free database switch failed")
-        restart_and_check()
-        az("webapp","config","set","-g",GROUP,"-n",APP,"--always-on","false")
-        az("appservice","plan","update","-g",GROUP,"-n",PLAN,"--sku","F1")
-        restart_and_check()
-        if az("appservice","plan","show","-g",GROUP,"-n",PLAN)["sku"]["name"]!="F1":
-            raise RuntimeError("Free plan check")
-        if not config.get("DeskEvaluation__Activated"): raise RuntimeError("Missing verified activation")
-        # The paid data has been copied and the web app now uses the original free DB.
-        az("sql","db","delete","-g",GROUP,"-s",TEMP_SERVER,"-n",TEMP_DB,"--yes")
-        az("webapp","config","appsettings","delete","-g",GROUP,"-n",APP,
-           "--setting-names",ORIGINAL,TEMPORARY,BASELINE,"DeskEvaluation__Activated","DeskEvaluation__Returned")
-        restart_and_check()
-        print("Return verified: F1, original SQL database, healthy endpoints, temporary database removed.")
+        finish_return(free)
     finally:
         for server in touched:
             set_rule(server,"192.0.2.1")
