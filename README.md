@@ -18,7 +18,7 @@ To try the waitlist, open *Excel for Office Work* as a participant. Its only pla
 
 Each demo has its own temporary SQLite database. Your changes carry over when you switch roles and disappear after 30 minutes or an app restart. The live site stores bookings in Azure SQL.
 
-The five-minute, silent Chrome walkthrough opens on the live catalogue. In the local demo, Somil books seat A1 and Arjun joins the waitlist. When Somil cancels, Arjun gets the seat. The final minute shows reporting, the GitHub Actions run and the Azure deployment.
+The five-minute walkthrough opens on the live catalogue. In the local demo, Somil books seat A1 and Arjun joins the waitlist. When Somil cancels, Arjun gets the seat. The final minute shows reporting, the GitHub Actions run and the Azure deployment.
 
 | Time | What to watch |
 | --- | --- |
