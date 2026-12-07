@@ -18,7 +18,7 @@ To try the waitlist, open *Excel for Office Work* as a participant. Its only pla
 
 Each demo has its own temporary SQLite database. Your changes carry over when you switch roles and disappear after 30 minutes or an app restart. The live site stores bookings in Azure SQL.
 
-The five-minute walkthrough has narration and captions. It opens on the live Azure site, follows one seat in an isolated demo database, and finishes with the GitHub Actions run and the deployed app.
+The five-minute walkthrough is silent, with short on-screen captions. It opens on the live Azure site, shows two participants booking and waitlisting for the same seat in an isolated demo database, and finishes with the GitHub Actions run and the deployed app.
 
 | Time | What to watch |
 | --- | --- |
