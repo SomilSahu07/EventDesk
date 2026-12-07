@@ -6,7 +6,7 @@ EventDesk keeps the event, its bookings and the attendance list together. Partic
 
 ## Deployment and demo
 
-[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Walkthrough](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/Walkthrough.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47302760448)
+[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Walkthrough](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/Walkthrough.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47817046836)
 
 You can try all three roles without creating an account. Here's one way to follow a booking from start to finish.
 
