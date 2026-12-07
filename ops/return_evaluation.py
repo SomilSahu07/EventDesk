@@ -58,15 +58,25 @@ def set_rule(server, address):
     az("sql","server","firewall-rule","create","-g",GROUP,"-s",server,"-n",RULE,
        "--start-ip-address",address,"--end-ip-address",address)
 
+def check_public_app():
+    for path in ("/","/health","/api/events"):
+        start = time.monotonic()
+        request = urllib.request.Request("https://"+APP+".azurewebsites.net"+path,
+                                         headers={"Cache-Control":"no-cache"})
+        with urllib.request.urlopen(request,timeout=90) as response:
+            if response.status != 200:
+                raise RuntimeError("Public HTTP status")
+            if path == "/":
+                if b"EventDesk" not in response.read(): raise RuntimeError("Public homepage")
+            else:
+                value = json.load(response)
+                if path == "/health" and value.get("status") != "healthy": raise RuntimeError("Database health")
+                if path == "/api/events" and not isinstance(value,list): raise RuntimeError("Catalogue")
+        print(f"Public {path} returned 200 in {time.monotonic()-start:.2f} s",flush=True)
+
 def restart_and_check():
     az("webapp","start","-g",GROUP,"-n",APP)
-    def check():
-        for path in ("/health","/api/events"):
-            with urllib.request.urlopen("https://"+APP+".azurewebsites.net"+path,timeout=90) as r:
-                value=json.load(r)
-                if path=="/health" and value.get("status")!="healthy": raise RuntimeError("Database health")
-                if path=="/api/events" and not isinstance(value,list): raise RuntimeError("Catalogue")
-    retry_read(check)
+    retry_read(check_public_app)
 
 def stop():
     az("webapp","stop","-g",GROUP,"-n",APP)
@@ -113,6 +123,7 @@ def main():
     if action == "return" and config[LIVE] == free and config.get("DeskEvaluation__Returned"):
         finish_return(free)
         return
+    if action == "check": retry_read(check_public_app)
     runner=str(ipaddress.IPv4Address(urllib.request.urlopen("https://api.ipify.org",timeout=20).read().decode().strip()))
     touched=[]
     try:
