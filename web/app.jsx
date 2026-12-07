@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   request,
   roles,
-  samples,
   categories,
   date,
   start,
@@ -14,21 +13,15 @@ import {
   Account,
   Editor,
 } from "./common";
-import styles from "./desk.css?inline";
+import "./desk.css";
 
-// Keep the opening screen independent of a second, render-blocking download.
-const sheet = document.createElement("style");
-sheet.textContent = styles;
-document.head.appendChild(sheet);
-
-function App({ initial, selected }) {
-  const [catalogue, setCatalogue] = useState(initial ? "ready" : "loading");
-  const [switching, setSwitching] = useState(false);
+function App() {
+  const [catalogue, setCatalogue] = useState("loading");
   const demo = Boolean(sessionStorage.getItem("preview"));
-  const [person, setPerson] = useState(initial?.person || null),
+  const [person, setPerson] = useState(null),
     [page, navigate] = useState("Discover"),
-    [panel, setPanel] = useState(selected ? { type: "event", title: selected.title, event: selected } : null),
-    [events, setEvents] = useState(initial?.events || []),
+    [panel, setPanel] = useState(null),
+    [events, setEvents] = useState([]),
     [rows, setRows] = useState([]),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -45,7 +38,7 @@ function App({ initial, selected }) {
     ...(admin ? ["Members"] : []),
   ];
   async function run(action) {
-    if (busy || switching) return;
+    if (busy) return;
     wait(true);
     fail("");
     try {
@@ -76,49 +69,23 @@ function App({ initial, selected }) {
     navigate(target);
   }
   async function startCatalogue() {
-    const session = () => sessionStorage.getItem("preview") || sessionStorage.getItem("ticket");
-    const token = session();
+    const currentToken = () => sessionStorage.getItem("preview") || sessionStorage.getItem("ticket");
+    const token = currentToken();
     setCatalogue("loading");
-    const deadline = Date.now() + 120000;
-    // Initial reads run independently of sign-in. Ignore results from the old session.
-    for (let attempt = 0; session() === token; attempt++) {
-      try {
-        const [profile, list] = await Promise.all([
-          token ? request("profile") : null,
-          request("events"),
-        ]);
-        if (session() !== token) return;
-        setPerson(profile);
-        setEvents(list);
-        setCatalogue("ready");
-        return;
-      } catch (e) {
-        if (session() !== token) return;
-        if (![502, 503, 504].includes(e.status) || Date.now() >= deadline) {
-          setCatalogue("failed");
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, attempt < 2 ? 3000 : 10000));
-      }
-    }
-  }
-  useEffect(() => { if (!initial) startCatalogue(); }, []);
-
-  async function chooseDemo(role, title) {
-    if (busy || switching) return;
-    setSwitching(true);
     try {
-      const next = await request("preview", "POST", { value: role });
-      sessionStorage.setItem("preview", next.token);
-      // Reset private screens and filters without downloading the page again.
-      if (!next.events) return location.reload();
-      const selected = next.events.find(e => e.title === title);
-      root.render(<App key={Date.now()} initial={next} selected={selected} />);
-    } catch (e) {
-      fail(e.message);
-      setSwitching(false);
+      const [profile, list] = await Promise.all([
+        token ? request("profile") : null,
+        request("events"),
+      ]);
+      if (currentToken() !== token) return;
+      setPerson(profile);
+      setEvents(list);
+      setCatalogue("ready");
+    } catch {
+      if (currentToken() === token) setCatalogue("failed");
     }
   }
+  useEffect(() => { startCatalogue(); }, []);
   const event = events.find((e) => e.id === panel?.event?.id) || panel?.event;
   const full = event && event.booked.length >= event.capacity;
   const upcoming = (e) => start(e) > new Date();
@@ -242,12 +209,16 @@ function App({ initial, selected }) {
         </header>
         <div className="preview-bar">
           <div>
-            <strong>{switching ? "Opening demo…" : demo ? "Evaluator demo active" : "Try the evaluator demo"}</strong>
+            <strong>{demo ? "Demo active" : "Try a demo role"}</strong>
             <small>{demo ? "Sample data only · resets within 30 minutes" : "Explore all three roles with sample data. No sign-in needed."}</small>
           </div>
-          <select aria-label="Evaluator demo role" disabled={switching || busy}
+          <select aria-label="Demo role" disabled={busy}
             value={demo ? person?.role || "" : ""}
-            onChange={e => chooseDemo(e.target.value)}>
+            onChange={(e) => run(async () => {
+              const result = await request("preview", "POST", { value: e.target.value });
+              sessionStorage.setItem("preview", result.token);
+              location.reload();
+            })}>
             <option value="" disabled>Choose demo role</option>
             {roles.map(role => <option key={role}>{role}</option>)}
           </select>
@@ -302,26 +273,7 @@ function App({ initial, selected }) {
                   </select>
                 )}
               </div>
-              {catalogue === "loading" && <p role="status">
-                {demo ? "Restoring demo…" : "Checking live events. You can try a sample booking now."}
-              </p>}
-              {catalogue === "failed" && <p role="alert">Couldn’t load events. <button disabled={busy} onClick={startCatalogue}>Try again</button></p>}
               <div className="gallery">
-                {!demo && !past && catalogue !== "ready" && !events.length && samples
-                  .filter(e => (!category || e.category === category) &&
-                    (e.title + " " + e.venue).toLowerCase().includes(search.toLowerCase()))
-                  .map(e => (
-                    <button className="card" key={e.title} disabled={busy || switching}
-                      onClick={() => chooseDemo("Participant", e.title)}>
-                      <Photo event={e} />
-                      <div>
-                        <small>Sample event</small>
-                        <h2>{e.title}</h2>
-                        <p>{e.venue}</p>
-                        <summary>Try a demo booking ↗</summary>
-                      </div>
-                    </button>
-                  ))}
                 {directory.map((e) => (
                   <button className="card" key={e.id} onClick={() => detail(e)}>
                     <Photo event={e} />
@@ -348,6 +300,8 @@ function App({ initial, selected }) {
                   </button>
                 ))}
               </div>
+              {catalogue === "loading" && <p role="status">Loading events…</p>}
+              {catalogue === "failed" && <p role="alert">Couldn’t load events. <button disabled={busy} onClick={startCatalogue}>Try again</button></p>}
               {catalogue === "ready" && !directory.length && !busy && <p>No matching events.</p>}
             </>
           )}
@@ -498,7 +452,7 @@ function App({ initial, selected }) {
           close={() => open(null)}
         >
           {error && <p role="alert">{error}</p>}
-          <fieldset disabled={busy || switching}>
+          <fieldset disabled={busy}>
             {panel.type === "account" && (
               <Account
                 loading={busy}
@@ -736,5 +690,4 @@ function App({ initial, selected }) {
     </div>
   );
 }
-const root = createRoot(document.getElementById("root"));
-root.render(<App />);
+createRoot(document.getElementById("root")).render(<App />);

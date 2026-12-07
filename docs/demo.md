@@ -1,10 +1,10 @@
 # Deployment
 
-Use a Linux .NET 10 Azure App Service with HTTPS Only and an Azure SQL database. Check free-plan availability and select auto-pause at the SQL free allowance. Use separate apps and databases for staging and production if quota permits.
+Use a Linux .NET 10 Azure App Service with HTTPS Only and an Azure SQL database. Production uses a B1 plan with Always On enabled and a provisioned Azure SQL Basic database. Use separate apps and databases for staging and production if quota permits.
 
 For each app set ASPNETCORE_ENVIRONMENT to Production. Allow the app's outbound addresses in SQL networking. Set ConnectionStrings__Desk to an encrypted connection string with certificate validation and migration permissions. Set SigningKey to 32 random bytes encoded as Base64. Set AdminEmail and AdminPassword privately for initial provisioning. Startup applies SQL migrations and creates the administrator. Remove AdminPassword after the first successful login and save a profile recovery code.
 
-Create staging and production GitHub environments. For each, grant an Azure managed identity Website Contributor on the corresponding app and federate it with that GitHub environment on SomilSahu07/EventDesk. Configure environment variables APP_NAME, CLIENT_ID, TENANT_ID and SUBSCRIPTION_ID. From Actions manually run Build EventDesk on main and select the target. Verify the deployed domain and /health. Check App Service Log Stream for startup errors.
+Create the production GitHub environment. For a separate staging app, create a staging environment as well. For each, grant an Azure managed identity Website Contributor on the corresponding app and federate it with that GitHub environment on SomilSahu07/EventDesk. Configure environment variables APP_NAME, CLIENT_ID, TENANT_ID and SUBSCRIPTION_ID. From Actions manually run Build EventDesk on main and select the target. Verify the deployed domain and /health. Check App Service Log Stream for startup errors.
 
 ## GitHub identity for this repository
 
