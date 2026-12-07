@@ -6,7 +6,7 @@ EventDesk keeps the event, its bookings and the attendance list together. Partic
 
 ## Deployment and demo
 
-[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Walkthrough](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/Walkthrough.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47821616461)
+[Open EventDesk on Azure](https://eventdesk-somil07.azurewebsites.net/) · [Walkthrough](https://github.com/SomilSahu07/EventDesk/releases/download/walkthrough-v1/Walkthrough.mp4) · [Successful production workflow](https://github.com/SomilSahu07/EventDesk/actions/runs/47888303518)
 
 You can try all three roles without creating an account. Here's one way to follow a booking from start to finish.
 
@@ -18,7 +18,16 @@ To try the waitlist, open *Excel for Office Work* as a participant. Its only pla
 
 Each demo has its own temporary SQLite database. Your changes carry over when you switch roles and disappear after 30 minutes or an app restart. The live site stores bookings in Azure SQL.
 
-The walkthrough is a captioned video with no audio. It shows the Azure app and summarises two API checks. Registration was tested locally and the admin settings were tested in a separate Azure demo.
+The five-minute walkthrough has narration and captions. It opens on the live Azure site, follows one seat in an isolated demo database, and finishes with the GitHub Actions run and the deployed app.
+
+| Time | What to watch |
+| --- | --- |
+| 0:00 | Browse the catalogue, then create and publish an event as the organiser. |
+| 1:00 | Register as a participant, choose seat A1 and check the booking confirmation. |
+| 2:12 | Join the waitlist and see who gets the seat after a cancellation. |
+| 3:00 | Check a participant in and compare bookings with attendance. |
+| 3:36 | Manage roles, reminders and reports as the super admin. |
+| 4:12 | View the repository, deployment workflow and live Azure app. |
 
 <details>
 <summary>View deployment screenshots</summary>
